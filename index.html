@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시간표</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="시간표">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="에브리타임 스타일 주간 할 일 시간표 — 파스텔 블록으로 한 주를 한눈에.">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="top">
+    <div class="top-row">
+      <h1 class="app-title">시간표</h1>
+      <div class="top-actions">
+        <button type="button" id="btnSettings" class="icon-btn" aria-label="설정">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button type="button" id="btnAdd" class="add-btn" aria-label="할 일 추가">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="week-nav">
+      <button type="button" id="btnPrevWeek" class="nav-arrow" aria-label="이전 주">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" id="weekRange" class="week-range" aria-label="이번 주로 돌아가기">12월 28일 – 1월 3일</button>
+      <button type="button" id="btnThisWeek" class="chip-this" aria-label="이번 주로">이번 주</button>
+      <button type="button" id="btnNextWeek" class="nav-arrow" aria-label="다음 주">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="view-row">
+      <div class="seg" role="tablist" aria-label="보기 전환">
+        <button type="button" class="seg-btn" role="tab" data-view="week" aria-selected="true">주간 전체</button>
+        <button type="button" class="seg-btn" role="tab" data-view="today" aria-selected="false">오늘 크게</button>
+        <span class="seg-thumb" aria-hidden="true"></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="weekView" class="view" aria-label="주간 시간표">
+      <div id="tipWeek" class="empty-tip hidden">아직 할 일이 없어요. 빈 칸을 탭하거나 오른쪽 위 <b>+</b>로 추가해 보세요.</div>
+      <div id="weekHead" class="grid-head" aria-label="요일"></div>
+      <div id="weekScroll" class="grid-scroll">
+        <div id="weekGrid" class="grid"></div>
+      </div>
+    </section>
+
+    <section id="todayView" class="view hidden" aria-label="오늘 크게 보기">
+      <div id="dayStrip" class="day-strip"></div>
+      <div id="todaySummary" class="today-summary"></div>
+      <div id="todayScroll" class="grid-scroll">
+        <div id="todayGrid" class="grid single"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="sheetRoot" class="sheet-root" aria-hidden="true">
+    <div class="scrim" data-act="close"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="시간표 메뉴"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="fileImport" accept="application/json,.json" hidden>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
