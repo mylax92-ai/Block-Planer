@@ -855,12 +855,22 @@
   });
 
   /* auto refresh: now-line + date rollover */
+  var _lastToday = todayISO();
+  function checkDayRollover() {
+    var t = todayISO();
+    if (t === _lastToday) return;
+    var oldMonday = isoOf(mondayOf(dateOf(_lastToday)));
+    if (state.weekStart === oldMonday) state.weekStart = isoOf(mondayOf(new Date()));
+    if (state.selDay === dayIdxOf(dateOf(_lastToday))) state.selDay = dayIdxOf(new Date());
+    _lastToday = t;
+  }
   setInterval(function () {
     if (document.hidden) return;
+    checkDayRollover();
     render();
   }, 30000);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) render();
+    if (!document.hidden) { checkDayRollover(); render(); }
   });
 
   /* service worker (relative to this folder) */
@@ -869,6 +879,7 @@
       navigator.serviceWorker.register('./sw.js').catch(function () {});
     });
   }
+  window.addEventListener('pageshow', function () { checkDayRollover(); });
 
   /* boot */
   load();
