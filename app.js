@@ -6,6 +6,8 @@
    *  constants
    * ------------------------------------------------------------------ */
   var LS_KEY = 'blockplaner.v1';
+  var SEED_VERSION = 2;      // 1 = 첫 예시(아침 영양제·모유수유·첫째 하원·자유/외출), 2 = 주간 업무·루틴 시간표
+  var LEGACY_SEED_TITLES = ['아침 영양제', '모유수유', '첫째 하원', '자유 / 외출'];
   var DAY_START = 7 * 60;    // 07:00
   var DAY_END = 23 * 60;     // 23:00
   var SLOT_COUNT = 32;       // 30-minute slots from 07:00 to 23:00
@@ -74,28 +76,56 @@
     selDay: dayIdxOf(new Date())
   };
 
+  function seedBlock(title, days, start, end, color, memo) {
+    return { id: uid(), title: title, days: days, start: start, end: end, color: color, memo: memo || '', repeat: 'weekly', done: {} };
+  }
+
+  /* 주간 업무·루틴 시간표 13블록 — 서로 겹치지 않게 배치(수유 11:30–12:30, 월·수 16:30 하원, 일요일 오전은 비움) */
   function seedBlocks() {
     return [
-      { id: uid(), title: '아침 영양제', days: [0, 1, 2, 3, 4, 5, 6], start: 540, end: 570, color: 'butter', memo: '', repeat: 'weekly', done: {} },
-      { id: uid(), title: '모유수유', days: [0, 1, 2, 3, 4, 5, 6], start: 690, end: 720, color: 'rose', memo: '', repeat: 'weekly', done: {} },
-      { id: uid(), title: '첫째 하원', days: [0, 2], start: 990, end: 1020, color: 'sky', memo: '', repeat: 'weekly', done: {} },
-      { id: uid(), title: '자유 / 외출', days: [1, 3, 4], start: 1140, end: 1200, color: 'lavender', memo: '', repeat: 'weekly', done: {} }
+      seedBlock('블로그 홈판', [0, 1, 2, 3, 4], 420, 450, 'butter', ''),                // 07:00–07:30 월–금
+      seedBlock('집안일', [0, 1, 2, 3, 4], 570, 630, 'sage', ''),                        // 09:30–10:30 월–금
+      seedBlock('공방 홍보·관리', [0], 630, 690, 'lavender', '주 1시간 · 스마트플레이스·홍보'), // 10:30–11:30 월
+      seedBlock('화장실 청소', [2], 660, 690, 'mint', ''),                              // 11:00–11:30 수
+      seedBlock('인스타 잔치모아', [0, 1, 2, 3, 4, 5, 6], 750, 780, 'peach', ''),        // 12:30–13:00 매일
+      seedBlock('인스타 얌식이', [0, 2, 4], 780, 840, 'apricot', '주 3회 이상 업로드'),   // 13:00–14:00 월·수·금
+      seedBlock('인스타 부산노트', [1, 3, 5], 780, 840, 'sky', '주 3회 이상 업로드'),     // 13:00–14:00 화·목·토
+      seedBlock('블로그(체험단)', [0, 1, 2, 3, 4], 840, 900, 'rose', '체험단 위주 · 남는 시간 홈판'), // 14:00–15:00 월–금
+      seedBlock('잔치모아 앱 관리', [0, 2, 4], 900, 930, 'mint', '30분 내 체크·관리'),    // 15:00–15:30 월·수·금
+      seedBlock('체험단·외주 체크', [1, 3], 630, 660, 'sky', ''),                        // 10:30–11:00 화·목
+      seedBlock('강의 준비', [1, 3], 1260, 1320, 'lavender', '주 2시간'),                 // 21:00–22:00 화·목
+      seedBlock('살림칸 앱 점검', [5], 630, 660, 'mint', '주 1회 유저·에러 점검'),          // 10:30–11:00 토
+      seedBlock('주간 정산·수익 체크', [6], 1260, 1290, 'butter', '원고료·쿠팡·외주 마감 확인') // 21:00–21:30 일
     ];
+  }
+
+  /* 예전 기본 예시만 들어 있는 상태인지 (사용자가 직접 추가·수정한 블록이 없으면 true) */
+  function isLegacySeed(arr) {
+    if (!Array.isArray(arr) || arr.length === 0 || arr.length > LEGACY_SEED_TITLES.length) return false;
+    return arr.every(function (b) {
+      return b && typeof b === 'object' && LEGACY_SEED_TITLES.indexOf(String(b.title || '').trim()) !== -1;
+    });
   }
 
   function load() {
     var raw = null;
     try { raw = localStorage.getItem(LS_KEY); } catch (e) {}
     if (raw == null) { state.blocks = seedBlocks(); save(); return; }
-    try {
-      var data = JSON.parse(raw);
-      var arr = data && Array.isArray(data.blocks) ? data.blocks : [];
-      state.blocks = arr.map(normalizeBlock).filter(Boolean);
-    } catch (e) { state.blocks = seedBlocks(); save(); }
+    var data = null;
+    try { data = JSON.parse(raw); } catch (e) { data = null; }
+    if (!data || !Array.isArray(data.blocks)) { state.blocks = seedBlocks(); save(); return; }
+    var seedVersion = Number(data.seedVersion) || 1;
+    if (seedVersion < SEED_VERSION && isLegacySeed(data.blocks)) {
+      /* 예전 기본 예시만 있던 브라우저는 새 업무 시간표로 자동 업그레이드 */
+      state.blocks = seedBlocks(); save(); return;
+    }
+    state.blocks = data.blocks.map(normalizeBlock).filter(Boolean);
+    /* 직접 만진 시간표는 보존하고, 시드 버전만 올려 다시 덮어쓰지 않게 한다(복원은 설정 → 예시로 되돌리기) */
+    if (seedVersion < SEED_VERSION) save();
   }
 
   function save() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, blocks: state.blocks })); } catch (e) {}
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, seedVersion: SEED_VERSION, blocks: state.blocks })); } catch (e) {}
   }
 
   function normalizeBlock(b) {
@@ -520,7 +550,7 @@
       '<button type="button" class="x-btn" data-act="close" aria-label="닫기">✕</button></div>' +
       '<form id="blockForm" novalidate autocomplete="off">' +
         '<label class="f-field"><span class="f-label">할 일</span>' +
-        '<input id="fTitle" class="f-input" type="text" value="' + esc(title) + '" placeholder="예: 첫째 하원" maxlength="40" autocomplete="off" enterkeyhint="done">' +
+        '<input id="fTitle" class="f-input" type="text" value="' + esc(title) + '" placeholder="예: 블로그 원고" maxlength="40" autocomplete="off" enterkeyhint="done">' +
         '<span class="f-err" id="fErr"></span></label>' +
         '<div class="f-field"><span class="f-label">요일 <i id="fDayNote">' + (isOnce ? '하나만 골라요' : '여러 개 고를 수 있어요') + '</i></span>' +
         '<div class="f-days">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) {
@@ -686,9 +716,9 @@
       '</div>' +
       '<div class="s-card">' +
       '<button type="button" class="s-row" data-act="ask-clear"><span>기본 예시 비우기</span><em>모든 할 일 삭제</em><span class="chev">›</span></button>' +
-      '<button type="button" class="s-row" data-act="ask-reset"><span>예시로 되돌리기</span><em>처음 상태로 초기화</em><span class="chev">›</span></button>' +
+      '<button type="button" class="s-row" data-act="ask-reset"><span>예시로 되돌리기</span><em>기본 업무 시간표로 초기화</em><span class="chev">›</span></button>' +
       '</div>' +
-      '<p class="s-foot">블록 플래너 v1.0 · 이 기기에 자동 저장돼요</p>', { mode: 'settings' });
+      '<p class="s-foot">블록 플래너 v1.1 · 이 기기에 자동 저장돼요</p>', { mode: 'settings' });
   }
 
   function doExport() {
@@ -793,7 +823,7 @@
       case 'ask-reset':
         openConfirm({
           title: '예시로 되돌릴까요?',
-          desc: '지금 시간표와 완료 기록이 사라지고, 기본 예시 4개로 시작해요.',
+          desc: '지금 시간표와 완료 기록이 사라지고, 기본 업무 시간표 13개로 시작해요.',
           yesLabel: '예시로 되돌리기', yesCls: 'ink',
           onYes: function () { state.blocks = seedBlocks(); save(); render(); closeSheet(); toast('예시로 되돌렸어요'); }
         });
