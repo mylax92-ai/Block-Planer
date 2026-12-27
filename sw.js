@@ -1,5 +1,5 @@
 /* Block Planer service worker — app-shell cache so the home-screen app opens offline */
-var CACHE = 'block-planer-v2';
+var CACHE = 'block-planer-v3';
 var ASSETS = [
   './',
   './index.html',

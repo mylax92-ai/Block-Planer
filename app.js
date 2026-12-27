@@ -222,7 +222,11 @@
    * ------------------------------------------------------------------ */
   function gutterHTML(NOW, showChip) {
     var s = '';
+    var nowMin = NOW.getHours() * 60 + NOW.getMinutes();
+    var chipOn = !!showChip && nowMin >= DAY_START && nowMin <= DAY_END;
     for (var h = 7; h <= 23; h++) {
+      /* 현재 시각 칩이 시간 라벨을 덮지 않도록, 칩 근처(±16분)의 시간 라벨은 숨긴다 */
+      if (chipOn && Math.abs(h * 60 - nowMin) < 16) continue;
       var y = (h - 7) * 60;
       var t = 'top: calc(' + y + ' * var(--pm));';
       if (h === 7) t += 'transform: translateY(1px);';
@@ -230,8 +234,7 @@
       else t += 'transform: translateY(-50%);';
       s += '<span class="hl" style="' + t + '">' + pad2(h) + ':00</span>';
     }
-    var nowMin = NOW.getHours() * 60 + NOW.getMinutes();
-    if (showChip && nowMin >= DAY_START && nowMin <= DAY_END) {
+    if (chipOn) {
       s += '<span class="now-chip" style="top: calc(' + (nowMin - DAY_START) + ' * var(--pm))">' + fmtTime(nowMin) + '</span>';
     }
     return '<div class="gutter">' + s + '</div>';
